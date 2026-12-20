@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Local Document Q&A — Zero-Cost AI</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { margin-top: 0; font-size: 24px; }
+  .sub { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+  textarea { width: 100%; min-height: 130px; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 14px; box-sizing: border-box; }
+  .row { display: flex; gap: 8px; margin: 12px 0 20px; }
+  input[type="text"] { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 15px; }
+  button { padding: 12px 18px; border-radius: 10px; border: none; background: #38bdf8; color: #0f172a; font-weight: bold; cursor: pointer; font-size: 15px; }
+  button:disabled { opacity: 0.6; cursor: wait; }
+  .card { background: #1e293b; border-radius: 12px; padding: 16px; margin-top: 16px; }
+  .meta { font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
+  .answer { font-size: 16px; line-height: 1.5; white-space: pre-wrap; }
+  .snippet { margin-top: 12px; padding: 10px; background: #0f172a; border-left: 3px solid #38bdf8; border-radius: 6px; font-size: 13px; color: #cbd5e1; }
+  label.file { display: inline-block; padding: 8px 12px; background: #334155; border-radius: 8px; cursor: pointer; font-size: 13px; margin-bottom: 10px; }
+  input[type="file"] { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Local Document Q&A</h1>
+  <div class="sub">Paste or upload a document, ask a question. Runs 100% privately on local AI (Ollama) — zero API fees.</div>
+
+  <label class="file">Upload .txt file
+    <input type="file" accept=".txt" id="fileInput" />
+  </label>
+
+  <textarea id="docText" placeholder="Paste your document text here..."></textarea>
+
+  <div class="row">
+    <input type="text" id="question" placeholder="Ask a question about the document..." />
+    <button id="askBtn" onclick="ask()">Ask AI</button>
+  </div>
+
+  <div class="card" id="resultCard" style="display:none;">
+    <div class="meta" id="meta"></div>
+    <div class="answer" id="answer"></div>
+    <div class="snippet" id="snippet"></div>
+  </div>
+</div>
+
+<script>
+document.getElementById("fileInput").addEventListener("change", function (e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function () {
+    document.getElementById("docText").value = reader.result;
+  };
+  reader.readAsText(file);
+});
+
+async function ask() {
+  const text = document.getElementById("docText").value;
+  const question = document.getElementById("question").value;
+  const btn = document.getElementById("askBtn");
+
+  if (!text.trim() || !question.trim()) {
+    alert("Please paste a document and ask a question.");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "Thinking...";
+  document.getElementById("resultCard").style.display = "block";
+  document.getElementById("meta").innerText = "Searching document and asking local AI...";
+  document.getElementById("answer").innerText = "";
+  document.getElementById("snippet").innerText = "";
+
+  try {
+    const resp = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, question })
+    });
+    const data = await resp.json();
+
+    if (data.error) {
+      document.getElementById("answer").innerText = "Error: " + data.error;
+    } else {
+      document.getElementById("meta").innerText =
+        "Source: " + (data.source === "ollama" ? "Local Ollama AI" : "Demo keyword matcher (Ollama offline)");
+      document.getElementById("answer").innerText = data.answer;
+      document.getElementById("snippet").innerText = "Matched source snippet:\n" + data.snippet;
+    }
+  } catch (err) {
+    document.getElementById("answer").innerText = "Request failed: " + err.message;
+  }
+
+  btn.disabled = false;
+  btn.innerText = "Ask AI";
+}
+</script>
+</body>
+</html>
