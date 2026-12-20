@@ -20,9 +20,9 @@ Ask questions to any text document using local AI (Ollama). No API fees, no data
 
 
 
-\## Live Demo
 
-\*(Add your Render URL after deploying)\*
+## Live Demo
+https://local-doc-qa.onrender.com
 
 
 
